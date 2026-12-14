@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ReminderTimes } from "./reminder-times";
 import { PushToggle } from "./push-toggle";
+import { HouseholdName } from "./household-name";
 
 export default async function SettingsPage() {
   const me = await getCurrentUserOrRedirect();
@@ -17,10 +18,20 @@ export default async function SettingsPage() {
     listMyPushSubscriptions(me.id),
   ]);
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+  const isParent = me.role === "parent";
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{messages.settings.title}</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Household</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <HouseholdName name={me.household.name} canEdit={isParent} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

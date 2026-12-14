@@ -4,8 +4,34 @@ import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
-import { getCurrentUserOrRedirect } from "@/lib/auth";
+import { getCurrentUserOrRedirect, assertParent } from "@/lib/auth";
 import { messages } from "@/lib/messages";
+
+const householdNameSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
+export async function renameHousehold(formData: FormData) {
+  const me = await getCurrentUserOrRedirect();
+  try {
+    assertParent(me);
+  } catch {
+    return { error: messages.errors.notAllowed };
+  }
+
+  const parsed = householdNameSchema.safeParse({ name: formData.get("name") });
+  if (!parsed.success) return { error: messages.errors.generic };
+
+  await db
+    .update(schema.households)
+    .set({ name: parsed.data.name })
+    .where(eq(schema.households.id, me.householdId));
+
+  revalidatePath("/settings");
+  revalidatePath("/family");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
 
 const subSchema = z.object({
   endpoint: z.string().url().max(2000),
